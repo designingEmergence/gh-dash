@@ -173,6 +173,8 @@ type Table interface {
 	NumRows() int
 	GetCurrRow() data.RowData
 	CurrRow() int
+	RowAt(msg tea.MouseMsg) (int, bool)
+	SelectRow(id int)
 	NextRow() int
 	PrevRow() int
 	FirstItem() int
@@ -328,6 +330,14 @@ func (m *BaseModel) GetType() string {
 
 func (m *BaseModel) CurrRow() int {
 	return m.Table.GetCurrItem()
+}
+
+func (m *BaseModel) RowAt(msg tea.MouseMsg) (int, bool) {
+	return m.Table.RowAt(msg)
+}
+
+func (m *BaseModel) SelectRow(id int) {
+	m.Table.SelectRow(id)
 }
 
 func (m *BaseModel) NextRow() int {

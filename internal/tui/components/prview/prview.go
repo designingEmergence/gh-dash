@@ -11,6 +11,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/dlvhdr/gh-dash/v4/internal/clipboard"
 	"github.com/dlvhdr/gh-dash/v4/internal/data"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/common"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/carousel"
@@ -48,6 +49,7 @@ var tabs = []string{" Overview", " Activity", " Commits", " Checks",
 func NewModel(ctx *context.ProgramContext) Model {
 	c := carousel.NewModel(
 		carousel.WithItems(tabs),
+		carousel.WithZonePrefix("preview-tab-"),
 		carousel.WithWidth(ctx.MainContentWidth),
 	)
 
@@ -62,7 +64,24 @@ func NewModel(ctx *context.ProgramContext) Model {
 	}
 }
 
+// PasteImage saves the clipboard image and pastes a reference to it into the
+// focused comment box. Posting the comment uploads the image.
+func PasteImage() tea.Cmd {
+	return func() tea.Msg {
+		path, err := clipboard.SaveImage()
+		if err != nil {
+			return constants.ErrMsg{Err: err}
+		}
+		return tea.PasteMsg{Content: clipboard.Markdown(path)}
+	}
+}
+
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
+	if keyMsg, ok := msg.(tea.KeyMsg); ok && keyMsg.String() == "ctrl+v" &&
+		m.editor.Mode() == cmpcontroller.ModeComment {
+		return m, PasteImage()
+	}
+
 	cmd, handled := m.editor.Update(msg)
 
 	if msg, ok := msg.(tea.KeyMsg); ok && msg.String() == "ctrl+d" {
@@ -800,6 +819,16 @@ func (m *Model) prAssignees() []string {
 		assignees = append(assignees, n.Login)
 	}
 	return assignees
+}
+
+// SelectTabAt switches to the preview tab under a mouse event, and reports
+// whether there was one.
+func (m *Model) SelectTabAt(msg tea.MouseMsg) bool {
+	i, ok := m.carousel.ItemAt(msg)
+	if ok {
+		m.carousel.SetCursor(i)
+	}
+	return ok
 }
 
 func (m *Model) GoToFirstTab() {

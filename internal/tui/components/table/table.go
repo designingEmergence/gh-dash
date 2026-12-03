@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	zone "github.com/lrstanley/bubblezone/v2"
 
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/common"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/listviewport"
@@ -97,11 +98,33 @@ func (m Model) StartLoadingSpinner() tea.Cmd {
 	return m.loadingSpinner.Tick
 }
 
+// BodyZoneId names the clickable zone of the table rows. Only one table is on
+// screen at a time.
+const BodyZoneId = "table-body"
+
 func (m Model) View() string {
 	header := m.renderHeader()
-	body := m.renderBody()
+	body := zone.Mark(BodyZoneId, m.renderBody())
 
 	return lipgloss.JoinVertical(lipgloss.Left, header, body)
+}
+
+// RowAt returns the row under a mouse event.
+func (m *Model) RowAt(msg tea.MouseMsg) (int, bool) {
+	if m.isLoading || len(m.Rows) == 0 {
+		return 0, false
+	}
+	z := zone.Get(BodyZoneId)
+	if !z.InBounds(msg) {
+		return 0, false
+	}
+	return m.rowsViewport.ItemAtLine(msg.Mouse().Y - z.StartY)
+}
+
+// SelectRow selects a row that is on screen.
+func (m *Model) SelectRow(id int) {
+	m.rowsViewport.SelectVisibleItem(id)
+	m.SyncViewPortContent()
 }
 
 func (m *Model) SetIsLoading(isLoading bool) {

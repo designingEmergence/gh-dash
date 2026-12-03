@@ -14,6 +14,11 @@ import (
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/context"
 )
 
+// Checkout checks out the selected PR in its local repository.
+func (m *Model) Checkout() (tea.Cmd, error) {
+	return m.checkout()
+}
+
 func (m *Model) checkout() (tea.Cmd, error) {
 	pr := m.GetCurrRow()
 	if pr == nil {

@@ -68,6 +68,7 @@ type Model struct {
 	taskSpinner      spinner.Model
 	tasks            map[string]context.Task
 	positionOverride string // "" means no override, "right" or "bottom"
+	lastClick        rowClick
 	mode             Mode
 }
 
@@ -449,6 +450,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			case key.Matches(msg, keys.PRKeys.Comment):
 				return m, m.openSidebarForPRInput(m.prView.SetIsCommenting)
+
+			case msg.String() == "ctrl+v":
+				// Start a comment with the clipboard image in it.
+				if currRowData == nil {
+					return m, nil
+				}
+				return m, tea.Sequence(
+					m.openSidebarForPRInput(m.prView.SetIsCommenting),
+					prview.PasteImage(),
+				)
 
 			case key.Matches(msg, keys.PRKeys.Close):
 				if currRowData != nil {
@@ -856,9 +867,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, currSection.FetchNextPageSectionRows()...)
 		}
 
+	case tea.MouseWheelMsg:
+		return m, m.onMouseWheel(msg, currSection)
+
 	case tea.MouseClickMsg:
 		if msg.Button != tea.MouseLeft {
 			return m, nil
+		}
+		if cmd, handled := m.onMouseClick(msg, currSection); handled {
+			return m, cmd
 		}
 		if zone.Get("donate").InBounds(msg) {
 			log.Info("Donate clicked", "msg", msg)
@@ -969,17 +986,18 @@ func (m *Model) View() tea.View {
 	var content string
 	currSection := m.getCurrSection()
 	if currSection != nil {
+		preview := zone.Mark(previewZoneId, m.sidebar.View())
 		if m.ctx.PreviewPosition == "bottom" && m.sidebar.IsOpen {
 			content = lipgloss.JoinVertical(
 				lipgloss.Left,
 				m.getCurrSection().View(),
-				m.sidebar.View(),
+				preview,
 			)
 		} else {
 			content = lipgloss.JoinHorizontal(
 				lipgloss.Top,
 				m.getCurrSection().View(),
-				m.sidebar.View(),
+				preview,
 			)
 		}
 	} else {

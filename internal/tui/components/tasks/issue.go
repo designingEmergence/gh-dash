@@ -162,7 +162,7 @@ func CommentOnIssue(
 	issueNumber := issue.GetNumber()
 	return fireTask(ctx, GitHubTask{
 		Id: fmt.Sprintf("issue_comment_%d", issueNumber),
-		Args: []string{
+		Args: withAttachments([]string{
 			"issue",
 			"comment",
 			fmt.Sprint(issueNumber),
@@ -170,7 +170,7 @@ func CommentOnIssue(
 			issue.GetRepoNameWithOwner(),
 			"-b",
 			body,
-		},
+		}, body),
 		Section:      section,
 		StartText:    fmt.Sprintf("Commenting on issue #%d", issueNumber),
 		FinishedText: fmt.Sprintf("Commented on issue #%d", issueNumber),

@@ -25,6 +25,14 @@ func (t *TestSection) CurrRow() int {
 	panic("unimplemented")
 }
 
+func (t *TestSection) RowAt(msg tea.MouseMsg) (int, bool) {
+	panic("unimplemented")
+}
+
+func (t *TestSection) SelectRow(id int) {
+	panic("unimplemented")
+}
+
 // FetchNextPageSectionRows implements section.Section.
 func (t *TestSection) FetchNextPageSectionRows() []tea.Cmd {
 	panic("unimplemented")

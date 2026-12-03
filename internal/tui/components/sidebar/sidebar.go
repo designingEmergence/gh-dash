@@ -115,6 +115,16 @@ func (m *Model) ScrollToTop() {
 	m.viewport.GotoTop()
 }
 
+// ScrollDown scrolls the preview down by n lines.
+func (m *Model) ScrollDown(n int) {
+	m.viewport.ScrollDown(n)
+}
+
+// ScrollUp scrolls the preview up by n lines.
+func (m *Model) ScrollUp(n int) {
+	m.viewport.ScrollUp(n)
+}
+
 func (m *Model) ScrollToBottom() {
 	m.viewport.GotoBottom()
 }

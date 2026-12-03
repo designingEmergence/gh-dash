@@ -112,6 +112,27 @@ func (m *Model) PrevItem() int {
 	return m.currId
 }
 
+// ItemAtLine returns the item drawn at a line of the visible list, counted from
+// the top of the viewport.
+func (m *Model) ItemAtLine(line int) (int, bool) {
+	if line < 0 || line >= m.viewport.Height() || m.ListItemHeight <= 0 {
+		return 0, false
+	}
+	id := (m.viewport.YOffset() + line) / m.ListItemHeight
+	if id >= m.NumCurrentItems {
+		return 0, false
+	}
+	return id, true
+}
+
+// SelectVisibleItem selects an item that is on screen, without scrolling.
+func (m *Model) SelectVisibleItem(id int) {
+	if id < 0 || id >= m.NumCurrentItems {
+		return
+	}
+	m.currId = id
+}
+
 func (m *Model) FirstItem() int {
 	m.currId = 0
 	m.viewport.GotoTop()

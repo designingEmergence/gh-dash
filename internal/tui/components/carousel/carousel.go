@@ -1,12 +1,14 @@
 package carousel
 
 import (
+	"fmt"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	zone "github.com/lrstanley/bubblezone/v2"
 
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/constants"
 )
@@ -30,6 +32,9 @@ type Model struct {
 	content string
 	start   int
 	end     int
+
+	// zonePrefix, when set, marks each rendered item as a clickable zone.
+	zonePrefix string
 }
 
 // KeyMap defines keybindings. It satisfies to the help.KeyMap interface, which
@@ -102,6 +107,39 @@ func NewModel(opts ...Option) Model {
 	m.UpdateContent()
 
 	return m
+}
+
+// WithZonePrefix marks each item as a bubblezone zone named prefix+index, so a
+// mouse click can select it with ItemAt.
+func WithZonePrefix(prefix string) Option {
+	return func(m *Model) {
+		m.zonePrefix = prefix
+	}
+}
+
+// ItemAt returns the index of the item under a mouse event, when the carousel
+// has a zone prefix and the item is on screen.
+func (m Model) ItemAt(msg tea.MouseMsg) (int, bool) {
+	if m.zonePrefix == "" {
+		return 0, false
+	}
+	for i := m.start; i <= m.end && i < len(m.items); i++ {
+		if zone.Get(m.zoneId(i)).InBounds(msg) {
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+func (m Model) zoneId(itemID int) string {
+	return fmt.Sprintf("%s%d", m.zonePrefix, itemID)
+}
+
+func (m Model) markItem(itemID int, rendered string) string {
+	if m.zonePrefix == "" {
+		return rendered
+	}
+	return zone.Mark(m.zoneId(itemID), rendered)
 }
 
 // WithItems sets the carousel items (data).
@@ -374,7 +412,7 @@ func (m *Model) renderItem(itemID int, maxWidth int) string {
 	if itemID == m.cursor {
 		return lipgloss.JoinHorizontal(
 			lipgloss.Center,
-			m.styles.Selected.Render(item),
+			m.markItem(itemID, m.styles.Selected.Render(item)),
 			sep,
 		)
 	}
@@ -399,7 +437,7 @@ func (m *Model) renderItem(itemID int, maxWidth int) string {
 
 	return lipgloss.JoinHorizontal(
 		lipgloss.Center,
-		item,
+		m.markItem(itemID, item),
 		sep,
 	)
 }

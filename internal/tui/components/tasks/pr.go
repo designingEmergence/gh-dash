@@ -353,7 +353,7 @@ func CommentOnPR(
 	prNumber := pr.GetNumber()
 	return fireTask(ctx, GitHubTask{
 		Id: buildTaskId("pr_comment", prNumber),
-		Args: []string{
+		Args: withAttachments([]string{
 			"pr",
 			"comment",
 			fmt.Sprint(prNumber),
@@ -361,7 +361,7 @@ func CommentOnPR(
 			pr.GetRepoNameWithOwner(),
 			"-b",
 			body,
-		},
+		}, body),
 		Section:      section,
 		StartText:    fmt.Sprintf("Commenting on PR #%d", prNumber),
 		FinishedText: fmt.Sprintf("Commented on PR #%d", prNumber),
