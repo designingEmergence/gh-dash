@@ -61,6 +61,7 @@ const (
 	MergeQueueIcon     = "" // \uf4db nf-oct-git_merge_queue
 	OpenIcon           = ""
 	SelectionIcon      = "→"
+	CheckedOutIcon     = "●"
 
 	AutocompleteColumnGap              = 2
 	AutocompleteMinValueWidth          = 8

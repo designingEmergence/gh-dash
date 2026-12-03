@@ -2,7 +2,9 @@ package prssection
 
 import (
 	"fmt"
+	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"charm.land/bubbles/v2/key"
@@ -11,6 +13,8 @@ import (
 
 	"github.com/dlvhdr/gh-dash/v4/internal/config"
 	"github.com/dlvhdr/gh-dash/v4/internal/data"
+	"github.com/dlvhdr/gh-dash/v4/internal/git"
+	"github.com/dlvhdr/gh-dash/v4/internal/tui/common"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/prrow"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/section"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/table"
@@ -433,11 +437,13 @@ func GetSectionColumns(
 func (m Model) BuildRows() []table.Row {
 	var rows []table.Row
 	currItem := m.Table.GetCurrItem()
+	branches := map[string]string{}
 	for i, currPr := range m.Prs {
 		prModel := prrow.PullRequest{
 			Ctx:     m.Ctx,
 			Data:    &currPr,
 			Columns: m.Table.Columns, ShowAuthorIcon: m.ShowAuthorIcon,
+			IsCheckedOut: m.isCheckedOut(currPr, branches),
 		}
 		rows = append(
 			rows,
@@ -450,6 +456,48 @@ func (m Model) BuildRows() []table.Row {
 	}
 
 	return rows
+}
+
+// isCheckedOut reports whether the PR's head branch is the branch checked out
+// in its local repository: the repoPaths entry for its repository, or the
+// folder dash was started in when that is the same repository. branches caches
+// each repository's current branch for one render.
+func (m Model) isCheckedOut(pr prrow.Data, branches map[string]string) bool {
+	if pr.Primary == nil || pr.Primary.HeadRefName == "" {
+		return false
+	}
+	repoName := pr.GetRepoNameWithOwner()
+	branch, cached := branches[repoName]
+	if !cached {
+		if dir, ok := m.localRepoPath(repoName); ok {
+			branch, _ = git.CurrentBranch(dir)
+		}
+		branches[repoName] = branch
+	}
+	return branch != "" && branch == pr.Primary.HeadRefName
+}
+
+func (m Model) localRepoPath(repoName string) (string, bool) {
+	if m.Ctx == nil {
+		return "", false
+	}
+	if m.Ctx.Config != nil {
+		if dir, ok := common.GetRepoLocalPath(repoName, m.Ctx.Config.RepoPaths); ok {
+			if rest, found := strings.CutPrefix(dir, "~"); found {
+				home, err := os.UserHomeDir()
+				if err != nil {
+					return "", false
+				}
+				dir = home + rest
+			}
+			return dir, true
+		}
+	}
+	if m.Ctx.RepoPath != "" && m.Ctx.HasGHRepo() &&
+		strings.EqualFold(m.Ctx.GHRepo.Owner+"/"+m.Ctx.GHRepo.Name, repoName) {
+		return m.Ctx.RepoPath, true
+	}
+	return "", false
 }
 
 func (m *Model) NumRows() int {

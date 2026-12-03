@@ -24,6 +24,17 @@ type PullRequest struct {
 	Branch         git.Branch
 	Columns        []table.Column
 	ShowAuthorIcon bool
+	// IsCheckedOut is true when the PR's branch is the one checked out in its
+	// local repository.
+	IsCheckedOut bool
+}
+
+// CheckedOutLabel marks the row of the PR whose branch is checked out locally.
+const CheckedOutLabel = constants.CheckedOutIcon + " checked out"
+
+func (pr *PullRequest) renderCheckedOut(baseStyle lipgloss.Style) string {
+	return baseStyle.Foreground(pr.Ctx.Theme.SuccessText).Bold(true).Render(CheckedOutLabel) +
+		baseStyle.Render(" · ")
 }
 
 func (pr *PullRequest) getTextStyle() lipgloss.Style {
@@ -230,6 +241,14 @@ func keepSameSpacesOnAddDeletions(str string) string {
 }
 
 func (pr *PullRequest) renderTitle() string {
+	if pr.IsCheckedOut {
+		return pr.renderCheckedOut(lipgloss.NewStyle()) + components.RenderIssueTitle(
+			pr.Ctx,
+			pr.Data.Primary.State,
+			pr.Data.Primary.Title,
+			pr.Data.Primary.Number,
+		)
+	}
 	return components.RenderIssueTitle(
 		pr.Ctx,
 		pr.Data.Primary.State,
@@ -249,6 +268,9 @@ func (pr *PullRequest) renderExtendedTitle(isSelected bool) string {
 		pr.Data.Primary.GetAuthor(pr.Ctx.Theme, pr.ShowAuthorIcon)))
 	top := lipgloss.JoinHorizontal(lipgloss.Top, pr.Data.Primary.Repository.NameWithOwner,
 		fmt.Sprintf(" #%d by %s", pr.Data.Primary.Number, author))
+	if pr.IsCheckedOut {
+		top = lipgloss.JoinHorizontal(lipgloss.Top, pr.renderCheckedOut(baseStyle), top)
+	}
 	branchHidden := pr.Ctx.Config.Defaults.Layout.Prs.Base.Hidden
 	if branchHidden == nil || !*branchHidden {
 		branch := baseStyle.Render(pr.Data.Primary.HeadRefName)

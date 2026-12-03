@@ -472,3 +472,24 @@ func TestRenderNumComments(t *testing.T) {
 		t.Errorf("renderNumComments() with nil Data = %q, want %q", got, "-")
 	}
 }
+
+func TestRenderTitleMarksCheckedOutPR(t *testing.T) {
+	newPR := func(checkedOut bool) *PullRequest {
+		return &PullRequest{
+			Ctx: &context.ProgramContext{
+				Theme:  *theme.DefaultTheme,
+				Styles: context.InitStyles(*theme.DefaultTheme),
+				Config: &config.Config{Theme: &config.ThemeConfig{}},
+			},
+			Data:         &Data{Primary: &data.PullRequestData{State: "OPEN", Title: "Fix it", Number: 7}},
+			IsCheckedOut: checkedOut,
+		}
+	}
+
+	if got := ansi.Strip(newPR(true).renderTitle()); !strings.HasPrefix(got, CheckedOutLabel+" · ") {
+		t.Errorf("renderTitle() for a checked-out PR = %q, want it to start with %q", got, CheckedOutLabel)
+	}
+	if got := ansi.Strip(newPR(false).renderTitle()); strings.Contains(got, CheckedOutLabel) {
+		t.Errorf("renderTitle() for another PR = %q, want no %q", got, CheckedOutLabel)
+	}
+}
